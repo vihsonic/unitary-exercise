@@ -6,10 +6,16 @@ entry point consumed by the API layer.
 
 import asyncio
 
-from moderation.aggregator import Thresholds, aggregate
-from moderation.models import ModelRegistry, default_registry
-from moderation.preprocessors import Preprocessor, get_preprocessor
-from moderation.schemas import ModerationRequest, ModerationResponse, Modality, CategoryScores, PolicyResult
+from moderation.pipeline.aggregator import Thresholds, aggregate
+from moderation.pipeline.models import ModelRegistry, default_registry
+from moderation.pipeline.preprocessors import Preprocessor, get_preprocessor
+from moderation.schemas import (
+    CategoryScores,
+    ModerationRequest,
+    ModerationResponse,
+    Modality,
+    PolicyResult,
+)
 
 
 class Pipeline:
