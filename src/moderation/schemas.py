@@ -27,6 +27,14 @@ class RiskLevel(StrEnum):
     HIGH = "high"
 
 
+class JobStatus(StrEnum):
+    """Status of a moderation job."""
+
+    PENDING = "pending"
+    COMPLETED = "completed"
+    FAILED = "failed"
+
+
 # ---------------------------------------------------------------------------
 # Request
 # ---------------------------------------------------------------------------
@@ -78,8 +86,11 @@ class PolicyResult(BaseModel):
 class ModerationResponse(BaseModel):
     """Response returned by the moderation endpoint."""
 
+    job_id: str
+    status: JobStatus
     customer: str
     modality: Modality
     prediction_type: PredictionType
-    scores: CategoryScores
-    policy: PolicyResult
+    scores: CategoryScores | None = None
+    policy: PolicyResult | None = None
+    error: str | None = None

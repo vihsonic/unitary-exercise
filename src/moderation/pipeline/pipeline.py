@@ -5,6 +5,7 @@ entry point consumed by the API layer.
 """
 
 import asyncio
+from dataclasses import dataclass
 
 from moderation.pipeline.aggregator import Thresholds, aggregate
 from moderation.pipeline.models import ModelRegistry, default_registry
@@ -12,10 +13,17 @@ from moderation.pipeline.preprocessors import Preprocessor, get_preprocessor
 from moderation.schemas import (
     CategoryScores,
     ModerationRequest,
-    ModerationResponse,
     Modality,
     PolicyResult,
 )
+
+
+@dataclass(frozen=True)
+class PipelineResult:
+    """Output produced by the moderation pipeline."""
+
+    scores: CategoryScores
+    policy: PolicyResult
 
 
 class Pipeline:
@@ -38,7 +46,7 @@ class Pipeline:
         self._registry = registry or default_registry()
         self._thresholds = thresholds or Thresholds()
 
-    async def run(self, request: ModerationRequest) -> ModerationResponse:
+    async def run(self, request: ModerationRequest) -> PipelineResult:
         """Execute the full moderation pipeline for *request*."""
         # 1. Select preprocessor
         preprocessor: Preprocessor = get_preprocessor(request.modality)
@@ -55,11 +63,8 @@ class Pipeline:
         # 5. Aggregate into risk levels
         risk_levels = aggregate(all_results, self._thresholds)
 
-        # 6. Build response
-        return ModerationResponse(
-            customer=request.customer,
-            modality=request.modality,
-            prediction_type=request.prediction_type,
+        # 6. Build result
+        return PipelineResult(
             scores=CategoryScores(**all_results),
             policy=PolicyResult(**risk_levels),
         )
