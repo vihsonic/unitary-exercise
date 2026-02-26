@@ -164,3 +164,35 @@ Response (`200 OK`, when completed):
   - **Notification Service** — Consumes `ModerationCompleted` and delivers results via webhook, WebSocket, or stores them for polling.
 
   This architecture enables independent scaling (e.g. scale the violence model separately during a spike), fault isolation (one model failing doesn't block others), and zero-downtime deployments of individual models.
+
+- **Scaled package structure** — As the codebase grows (more models, modalities, team members), the flat module layout can be evolved into a deeper package structure where each model and preprocessor lives in its own file:
+
+  ```
+  src/moderation/
+  ├── schemas/
+  │   ├── enums.py              # Modality, RiskLevel, JobStatus
+  │   ├── requests.py           # ModerationRequest
+  │   └── responses.py          # ModerationResponse, CategoryScores, PolicyResult
+  ├── api/
+  │   ├── routes.py             # Thin HTTP handlers
+  │   └── dependencies.py       # FastAPI Depends() wiring for service/repo
+  ├── service.py
+  ├── pipeline/
+  │   ├── pipeline.py
+  │   ├── aggregator.py
+  │   ├── preprocessors/
+  │   │   ├── base.py           # Abstract Preprocessor + factory
+  │   │   ├── text.py           # TextPreprocessor
+  │   │   ├── image.py          # ImagePreprocessor
+  │   │   └── video.py          # VideoPreprocessor
+  │   └── models/
+  │       ├── base.py           # Abstract ContentModel + ModelRegistry
+  │       ├── hate_speech.py
+  │       ├── violence.py
+  │       └── sexual.py
+  └── infrastructure/
+      ├── repository.py         # JobRepository ABC + implementations
+      └── loaders.py            # File loading (extracted from helpers)
+  ```
+
+  The key principle: adding a new model or modality should mean creating a new file and one registry entry — not modifying existing code (Open-Closed Principle). This structure also enables team members to work on different models in parallel without merge conflicts.
